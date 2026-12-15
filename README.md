@@ -144,6 +144,7 @@ zoom: true
 | `illustration` | ❌ | `true` | Both cards: the animated illustrated header (`false` keeps the classic header) |
 | `illustration_theme` | ❌ | `auto` | Both cards: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `qr_size` | ❌ | `176` | QR code size in pixels (quiet zone included) |
+| `color` | ❌ | `#64B5F6` | Both cards: accent colour (the QR code background, header badge and status pill), as a CSS colour (e.g. `#2ecc71`). Keep it light: the modules stay black so the code scans |
 | `zoom` | ❌ | `true` | Mini card only: show the detail button that switches to the full card and back |
 | `language` | ❌ | Auto | Force language: `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings) |
 
