@@ -11,6 +11,33 @@ import { WIFI_BANNER_STYLE, WIFI_BRAND_STYLE, WIFI_PILL_STYLE, WIFI_STATUS_CLASS
 import { QRCodeModel, QRErrorCorrectLevel } from "./qr-code-engine.js";
 import { SECURITY_KEYS, wifiQrEntityValue, wifiQrEsc, wifiQrLang, wifiQrMinVersion, wifiQrSecurity, wifiQrString, wifiQrT } from "./i18n-helpers.js";
 
+// Only the QR background needs strong contrast with the black modules. Resolve CSS
+// colours once per SVG cache miss and freeze them to opaque sRGB, independent of theme.
+function wifiQrBackground(color) {
+  if (color === WIFI_BLUE) return color;
+  const hex = /^#([0-9a-f]{6})$/i.exec(color);
+  let rgb;
+  if (hex) {
+    rgb = hex[1].match(/../g).map((part) => parseInt(part, 16));
+  } else {
+    const ctx = document.createElement('canvas').getContext?.('2d');
+    if (!ctx) return '#fff';
+    // Unresolved CSS variables leave the canvas fill at its initial black.
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, alpha] = ctx.getImageData(0, 0, 1, 1).data;
+    if (alpha !== 255) return '#fff';
+    rgb = [r, g, b];
+  }
+  const [r, g, b] = rgb.map((byte) => {
+    const v = byte / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  if ((luminance + 0.05) / 0.05 < 4.5) return '#fff';
+  return hex ? color : `rgb(${rgb.join(', ')})`;
+}
+
 // A text's whole width (px, fractional), cut or not: its text measured by a range, which neither the ellipsis nor the
 // box clips — scrollWidth and clientWidth are whole pixels, so a text cut by less than one went unseen.
 export function wifiTextWidth(el) {
@@ -317,7 +344,7 @@ export class WifiQrCard extends HTMLElement {
     this._qrCache ||= new Map();
     let svg = this._qrCache.get(key);
     if (svg === undefined) {
-      svg = this._buildQrSvg(text, size, color);
+      svg = this._buildQrSvg(text, size, wifiQrBackground(color));
       if (this._qrCache.size >= 4) this._qrCache.delete(this._qrCache.keys().next().value);
       this._qrCache.set(key, svg);
     }

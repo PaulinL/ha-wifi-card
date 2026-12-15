@@ -1511,3 +1511,31 @@ test("the status pill is measured only once <ha-card> has drawn its content", as
   card._fitPill();
   assert.equal(asked.length, once * 2, "then measured right away, with no wait");
 });
+
+test("dark or transparent accents keep black QR modules visible on both cards", () => {
+  for (const color of ["#000000", "#747474", "black", "transparent", "rgba(255,255,255,0.2)"]) {
+    for (const html of [renderWith({ color }), stubMini({ color }).card.shadowRoot.innerHTML]) {
+      assert.ok(html.includes(`--wq-accent: ${color};`));
+      assert.match(html, /<rect [^>]*fill="#fff"\/><path fill="#000"/);
+    }
+  }
+  assert.match(renderWith({ color: "#757575" }), /<rect [^>]*fill="#757575"/);
+});
+
+test("CSS colours are sampled once per cached QR and translucent samples fall back to white", () => {
+  const { ctx, WifiQrCard } = loadCard();
+  let samples = 0;
+  let data = [46, 204, 113, 255];
+  ctx.document.createElement = () => ({
+    getContext: () => ({ fillRect() {}, getImageData() { samples++; return { data }; } }),
+  });
+  const card = new WifiQrCard();
+  card._config = { color: "rgb(46, 204, 113)" };
+  const svg = card._qrSvg("hello", 176);
+  assert.ok(svg.includes('fill="rgb(46, 204, 113)"'));
+  assert.equal(card._qrSvg("hello", 176), svg);
+  assert.equal(samples, 1);
+  data = [255, 255, 255, 128];
+  card._config.color = "rgba(255,255,255,0.5)";
+  assert.ok(card._qrSvg("hello", 176).includes('fill="#fff"'));
+});
